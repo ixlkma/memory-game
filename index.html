@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>لعبة الذاكرة — مستويات غير محدودة</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1: #0f2027;
+    --bg2: #2c5364;
+    --card-bg: #ffffff;
+    --accent: #ffd166;
+    --accent-2: #06d6a0;
+    --glass: rgba(255,255,255,0.06);
+    --glass-2: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Tajawal',sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: radial-gradient( circle at 10% 10%, rgba(255,255,255,0.03), transparent 5%),
+                linear-gradient(135deg, var(--bg1), var(--bg2));
+    color:#fff;
+    padding:24px;
+  }
+
+  .container{
+    width:100%;
+    max-width:1100px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    border-radius:16px;
+    padding:20px;
+    box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+    backdrop-filter: blur(6px);
+  }
+
+  .header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:14px;
+  }
+  .title{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .logo{
+    width:56px;height:56px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    background: linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#0b1320;font-weight:700;font-size:20px;
+    box-shadow: 0 6px 14px rgba(6,13,20,0.35);
+  }
+  h1{margin:0;font-size:20px}
+  .controls{
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+  .btn{
+    background:var(--glass);
+    color:#fff;
+    border:1px solid rgba(255,255,255,0.06);
+    padding:8px 12px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:600;
+  }
+  .btn.primary{
+    background: linear-gradient(90deg,var(--accent),var(--accent-2));
+    color:#061318;
+    border:none;
+    box-shadow: 0 6px 14px rgba(6,13,20,0.35);
+  }
+  .stats{
+    margin-top:8px;
+    display:flex;
+    gap:12px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  .stat{
+    background:var(--glass-2);
+    padding:8px 10px;
+    border-radius:10px;
+    font-size:14px;
+    color:#e6eef0;
+  }
+
+  .board-wrap{
+    margin-top:18px;
+    display:flex;
+    gap:18px;
+    align-items:flex-start;
+    flex-wrap:wrap;
+  }
+
+  /* board */
+  .board{
+    flex:1 1 640px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));
+    border-radius:14px;
+    padding:18px;
+    min-height:320px;
+    display:grid;
+    gap:12px;
+    justify-content:center;
+  }
+
+  /* card styling - 3D flip */
+  .card{
+    perspective:1000px;
+    width:100%;
+    height:100%;
+  }
+  .card-inner{
+    position:relative;
+    width:100%;
+    height:100%;
+    transform-style:preserve-3d;
+    transition: transform 450ms cubic-bezier(.2,.9,.3,1);
+    cursor:pointer;
+    border-radius:12px;
+    box-shadow: 0 6px 18px rgba(2,6,23,0.45);
+  }
+  .card.flipped .card-inner{ transform: rotateY(180deg); }
+  .face{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    backface-visibility:hidden;
+    border-radius:12px;
+    font-size:28px;
+    user-select:none;
+  }
+  .front{
+    background: linear-gradient(180deg, #ffffff, #f2f6ff);
+    color:#111;
+    transform: rotateY(180deg);
+    font-size:28px;
+  }
+  .back{
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    color:#fff;
+    border:2px dashed rgba(255,255,255,0.04);
+    font-size:22px;
+  }
+  .card.matched .card-inner{
+    transform: scale(1.02);
+    box-shadow: 0 8px 26px rgba(3,120,90,0.14);
+  }
+
+  /* sidebar */
+  .side{
+    width:260px;
+    min-width:220px;
+    border-radius:12px;
+    padding:12px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+
+  .progress{
+    height:10px;
+    background:rgba(255,255,255,0.04);
+    border-radius:8px;
+    overflow:hidden;
+  }
+  .progress > i{
+    display:block;height:100%;
+    width:0%;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    transition:width 350ms ease;
+  }
+
+  .center{
+    text-align:center;
+  }
+  .message{
+    padding:10px;
+    border-radius:10px;
+    background:rgba(255,255,255,0.02);
+    font-weight:700;
+  }
+
+  /* responsive grid size controlled by JS via CSS variable --cols and --rows */
+  .board{
+    grid-template-columns: repeat(var(--cols,4), minmax(60px, 1fr));
+    grid-auto-rows: minmax(60px, 1fr);
+  }
+
+  /* footer small note */
+  .footer-note{font-size:13px;color:rgba(255,255,255,0.6);margin-top:8px}
+
+  @media (max-width:900px){
+    .board-wrap{flex-direction:column}
+    .side{width:100%}
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="title">
+      <div class="logo">🧠</div>
+      <div>
+        <h1>لعبة الذاكرة — مستويات غير محدودة</h1>
+        <div style="font-size:13px;color:rgba(255,255,255,0.7)">طوّر مهارتك في التذكر وكل مستوى أصعب من السابق</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="btn-restart">إعادة اللعب</button>
+      <button class="btn primary" id="btn-next" title="الانتقال للمستوى التالي" style="display:none">التالي ➜</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat" id="stat-level">المستوى: 1</div>
+    <div class="stat" id="stat-pairs">أزواج: 8</div>
+    <div class="stat" id="stat-moves">المحاولات: 0</div>
+    <div class="stat" id="stat-time">الوقت: 00:00</div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board" style="--cols:4;"></div>
+
+    <aside class="side">
+      <div class="center message" id="message">ابدأ اللعب — اضغط على بطاقتين لكشفهما</div>
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <div style="font-size:13px;color:rgba(255,255,255,0.8)">التقدم</div>
+          <div id="pairs-left" style="font-weight:700">متبقي: 8</div>
+        </div>
+        <div class="progress"><i id="progress-bar"></i></div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-direction:column">
+        <div style="display:flex;gap:6px;justify-content:space-between">
+          <div style="font-size:13px;color:rgba(255,255,255,0.8)">مستوى حالي</div>
+          <div id="cur-level" style="font-weight:700">1</div>
+        </div>
+        <div style="display:flex;gap:6px;justify-content:space-between">
+          <div style="font-size:13px;color:rgba(255,255,255,0.8)">أفضل زمن لهذا الجهاز</div>
+          <div id="best-time" style="font-weight:700">—</div>
+        </div>
+      </div>
+
+      <div class="footer-note">ملاحظة: كل مستوى يزيد عدد الأزواج بمقدار 2.</div>
+    </aside>
+  </div>
+</div>
+
+<script>
+/* ===========================
+   إعداد اللعبة — متغيرات ودمج إيموجي
+   =========================== */
+const EMOJIS = [
+  '🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐵','🐸','🐙',
+  '🦄','🐝','🦋','🐞','🐌','🐢','🐍','🦕','🦖','🦑','🦀','🐳','🐬','🐋','🦈','🦧',
+  '🍎','🍊','🍌','🍓','🍉','🍇','🍒','🍍','🥝','🥑','🍔','🍕','🍟','🌭','🍿','🍩',
+  '⚽','🏀','🏈','🎾','🎲','🎯','🎸','🎹','🎧','🚗','✈️','🚀','🏝️','🏔️','🌋','🌅',
+  '⭐','🌙','☀️','⛄','🔥','💎','🔔','🎁','🎈','🎀','⚓','🔑','🧭','🔮','📚','✏️',
+  '🧩','🎮','🔬','🏆','🛡️','💡','📷','🖼️','🎬','💼','🧸','🪁','🕹️','⌛','📦'
+]; // كثير من الرموز تكفي لتوسيع المستويات
+
+/* حالة اللعبة */
+let level = 1;
+let pairs = 8; // يبدأ ب 8 أزواج (4x4)
+let boardEl = document.getElementById('board');
+let moves = 0;
+let timerInterval = null;
+let timeSeconds = 0;
+let flipped = [];
+let matchedPairs = 0;
+let lockBoard = false;
+
+/* عناصر واجهة المستخدم */
+const statLevel = document.getElementById('stat-level');
+const statPairs = document.getElementById('stat-pairs');
+const statMoves = document.getElementById('stat-moves');
+const statTime = document.getElementById('stat-time');
+const messageEl = document.getElementById('message');
+const btnRestart = document.getElementById('btn-restart');
+const btnNext = document.getElementById('btn-next');
+const pairsLeft = document.getElementById('pairs-left');
+const progressBar = document.getElementById('progress-bar');
+const curLevel = document.getElementById('cur-level');
+const bestTimeEl = document.getElementById('best-time');
+
+/* ===========================
+   وظائف مساعدة
+   =========================== */
+function formatTime(s){
+  const m = Math.floor(s/60).toString().padStart(2,'0');
+  const sec = (s%60).toString().padStart(2,'0');
+  return `${m}:${sec}`;
+}
+
+function shuffle(array){
+  for(let i = array.length -1; i>0; i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+/* حساب الأعمدة والصفوف بحيث الشبكة مرتبة */
+function computeGrid(countCards){
+  // نحاول القرب من مربع لائق
+  let cols = Math.ceil(Math.sqrt(countCards));
+  let rows = Math.ceil(countCards / cols);
+  // تأكد من أن rows*cols زوجي (لكن countCards أصلاً زوجي لأننا نستخدم أزواج)
+  if ((rows * cols) < countCards) cols++;
+  return {cols, rows};
+}
+
+/* إنشاء قائمة رموز للأزواج (قد نعيد استخدام الرموز إن طُلب أكثر من الموجود) */
+function getSymbolsForPairs(nPairs){
+  let pool = [...EMOJIS];
+  // لو نحتاج رموز أكثر من المتوفر، نكرر المسبح بشكل عكسي لتوفير تنوع كافٍ
+  while (pool.length < nPairs) pool = pool.concat(pool.slice().reverse());
+  shuffle(pool);
+  return pool.slice(0, nPairs);
+}
+
+/* ===========================
+   بناء اللوحة وإعادة الضبط
+   =========================== */
+function startLevel(){
+  // إعادة تهيئة حالات
+  clearInterval(timerInterval);
+  timeSeconds = 0;
+  moves = 0;
+  flipped = [];
+  matchedPairs = 0;
+  lockBoard = false;
+  btnNext.style.display = 'none';
+  statMoves.textContent = `المحاولات: ${moves}`;
+  statTime.textContent = `الوقت: ${formatTime(timeSeconds)}`;
+
+  // تحديث معلومات المستوى
+  statLevel.textContent = `المستوى: ${level}`;
+  statPairs.textContent = `أزواج: ${pairs}`;
+  curLevel.textContent = `${level}`;
+  pairsLeft.textContent = `متبقي: ${pairs}`;
+
+  // تحضير الرموز
+  const symbols = getSymbolsForPairs(pairs); // مصفوفة بطول pairs
+  let cards = [];
+  symbols.forEach(s => { cards.push(s); cards.push(s); }); // زوجين لكل رمز
+
+  shuffle(cards);
+
+  // حساب شكل الشبكة
+  const totalCards = cards.length;
+  const grid = computeGrid(totalCards);
+  boardEl.style.setProperty('--cols', grid.cols);
+
+  // مسح اللوحة القديمة
+  boardEl.innerHTML = '';
+
+  // ضبط حجم البطاقات حسابياً بواسطة CSS grid؛ كل عنصر سيأخذ عرض/ارتفاع حسب اعمدة
+  // إنشاء البطاقات DOM
+  cards.forEach((emoji, idx) => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'card';
+    wrapper.style.minHeight = '70px';
+    wrapper.style.minWidth = '70px';
+
+    const inner = document.createElement('div');
+    inner.className = 'card-inner';
+
+    const back = document.createElement('div');
+    back.className = 'face back';
+    back.textContent = '❓';
+
+    const front = document.createElement('div');
+    front.className = 'face front';
+    front.textContent = emoji;
+
+    inner.appendChild(front);
+    inner.appendChild(back);
+    wrapper.appendChild(inner);
+
+    // حفظ قيمة إيموجي في dataset
+    wrapper.dataset.emoji = emoji;
+    wrapper.dataset.index = idx;
+
+    wrapper.addEventListener('click', onCardClick);
+    boardEl.appendChild(wrapper);
+  });
+
+  // تشغيل العداد الزمني
+  timerInterval = setInterval(() => {
+    timeSeconds++;
+    statTime.textContent = `الوقت: ${formatTime(timeSeconds)}`;
+  }, 1000);
+
+  // رسالة بداية
+  messageEl.textContent = 'حظًا سعيدًا! ابدأ بكشف بطاقتين.';
+  updateProgress();
+}
+
+/* ===========================
+   تفاعل البطاقات
+   =========================== */
+function onCardClick(e){
+  const card = e.currentTarget;
+  if (lockBoard) return;
+  if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
+  if (flipped.length === 2) return;
+
+  // قلب البطاقة
+  card.classList.add('flipped');
+
+  flipped.push(card);
+
+  if (flipped.length === 2){
+    moves++;
+    statMoves.textContent = `المحاولات: ${moves}`;
+    checkForMatch();
+  }
+}
+
+function checkForMatch(){
+  const [a, b] = flipped;
+  if (!a || !b) return;
+  lockBoard = true;
+  if (a.dataset.emoji === b.dataset.emoji){
+    // تطابق
+    setTimeout(() => {
+      a.classList.add('matched');
+      b.classList.add('matched');
+      matchedPairs++;
+      flipped = [];
+      lockBoard = false;
+      updateAfterMatch();
+    }, 350);
+  } else {
+    // غير متطابقة - قلب مرة أخرى بعد تأخير
+    setTimeout(() => {
+      a.classList.remove('flipped');
+      b.classList.remove('flipped');
+      flipped = [];
+      lockBoard = false;
+      messageEl.textContent = 'حاول مرة أخرى!';
+    }, 700);
+  }
+}
+
+function updateAfterMatch(){
+  // matchedPairs counts عدد الـ PAIRS المتطابقة أم لا؟
+  // لاحظ: matchedPairs++ تم مرة واحدة عند كل زوج — لكن في startLevel نستخدم matchedPairs لتتبع الأزواج المساوية.
+  // في هذا الكود matchedPairs++ عندما نجد زوج => matchedPairs تساوي عدد الأزواج المتطابقة.
+  pairsLeft.textContent = `متبقي: ${pairs - matchedPairs}`;
+  updateProgress();
+
+  if (matchedPairs === pairs){
+    // فاز اللاعب بالمستوى
+    clearInterval(timerInterval);
+    messageEl.textContent = `🎉 مبروك! أنهيت المستوى ${level} خلال ${formatTime(timeSeconds)} و ${moves} محاولات.`;
+    btnNext.style.display = 'inline-block';
+    saveBestTime();
+  } else {
+    messageEl.textContent = 'تطابق جميل! استمر...';
+  }
+}
+
+function updateProgress(){
+  const percent = Math.round(((matchedPairs)/pairs) * 100);
+  progressBar.style.width = percent + '%';
+}
+
+/* ===========================
+   أزرار التحكم
+   =========================== */
+btnRestart.addEventListener('click', () => {
+  // إعادة ضبط إلى المستوى الأول
+  level = 1;
+  pairs = 8;
+  startLevel();
+});
+
+btnNext.addEventListener('click', () => {
+  // عند الانتقال للمستوى التالي: نزيد الأزواج بمقدار 2 (كل مستوى يصعّب)
+  level++;
+  pairs += 2;
+  // reset and start
+  startLevel();
+});
+
+/* ===========================
+   تخزين أفضل زمن محلي (localStorage) لكل جهاز
+   =========================== */
+function bestTimeKey(){
+  return `memory_best_time_level_${pairs}`; // مفتاح مرتبط بعدد الأزواج (أو يمكنك ربطه بالمستوى)
+}
+
+function saveBestTime(){
+  try{
+    const key = bestTimeKey();
+    const prev = localStorage.getItem(key);
+    if (!prev || timeSeconds < Number(prev)){
+      localStorage.setItem(key, String(timeSeconds));
+    }
+    const best = localStorage.getItem(key);
+    bestTimeEl.textContent = best ? formatTime(Number(best)) : '—';
+  }catch(e){
+    // عدم قدرة الوصول إلى localStorage صامتة
+    bestTimeEl.textContent = '—';
+  }
+}
+
+function loadBestTime(){
+  try{
+    const key = bestTimeKey();
+    const best = localStorage.getItem(key);
+    bestTimeEl.textContent = best ? formatTime(Number(best)) : '—';
+  }catch(e){
+    bestTimeEl.textContent = '—';
+  }
+}
+
+/* ===========================
+   بدء اللعبة أول مرة
+   =========================== */
+startLevel();
+loadBestTime();
+
+/* ===========================
+   تحسينات: استمع لتغير مستوى/أزواج لعرض أفضل زمن المناسب
+   =========================== */
+const observer = new MutationObserver(()=> loadBestTime());
+observer.observe(statPairs, {childList:true, subtree:true});
+
+</script>
+</body>
+</html>
